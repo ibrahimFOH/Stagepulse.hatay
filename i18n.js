@@ -11,6 +11,13 @@ const translations = {
     nav_refs: "Referanslar",
     nav_offer: "Teklif Al",
     nav_inventory: "Envanter",
+    nav_education: "Eğitim & Laboratuvar",
+    edu_home_title: "Ses mühendisliğini öğren, analiz et ve uygula.",
+    edu_home_desc: "Canlı ses, dijital mikser, ölçüm, sistem tasarımı ve ses analizi için eğitim içerikleri ile uygulamalı dijital araçlar.",
+    edu_home_cta: "Eğitim ve Laboratuvarı Keşfet",
+    edu_home_stat1: "çalışma ekranı",
+    edu_home_stat2: "öğrenci PDF kaynağı",
+    edu_home_stat3: "eğitim dalı",
     nav_regions: "Bölgeler",
 
     footer_role: "FOH Engineer • Stagepulse",
