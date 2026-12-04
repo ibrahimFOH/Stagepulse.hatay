@@ -203,6 +203,13 @@ const translations = {
     nav_refs: "References",
     nav_offer: "Get Quote",
     nav_inventory: "Inventory",
+    nav_education: "Education & Lab",
+    edu_home_title: "Learn, analyze and apply audio engineering.",
+    edu_home_desc: "Learning content and practical digital tools for live sound, digital mixers, measurement, system design and audio analysis.",
+    edu_home_cta: "Explore Education & Lab",
+    edu_home_stat1: "workspace screens",
+    edu_home_stat2: "student PDF resources",
+    edu_home_stat3: "learning tracks",
     nav_regions: "Regions",
 
     footer_role: "FOH Engineer • Stagepulse",
