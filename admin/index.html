@@ -120,7 +120,6 @@
       <button type="button" data-view="equipment">Ekipman</button>
       <button type="button" data-view="calendar">Takvim</button>
       <button type="button" data-view="finance">Ödemeler</button>
-      <button type="button" data-view="personnel">Personel</button>
       <button type="button" data-view="analytics">Analitik</button>
       <button type="button" data-view="activity">Aktivite</button>
       <button type="button" data-view="notifications">Bildirimler</button>
@@ -169,7 +168,7 @@
     const views = [
       ['dashboard','Genel Bakış'],['offers','Teklifler'],['customers','Müşteriler'],
       ['settlements','Gelir · Gider'],['pricing','Fiyatlandırma'],['equipment','Ekipman'],
-      ['calendar','Takvim / İşler'],['finance','Ödemeler'],['personnel','Personel'],
+      ['calendar','Takvim / İşler'],['finance','Ödemeler'],
       ['analytics','Analitik'],['activity','Aktivite'],['notifications','Bildirimler'],['settings','Ayarlar']
     ];
     root.innerHTML = '<main id="spOfflineShell" style="padding:16px;min-height:100vh;background:#090909;color:#fff;font:15px/1.5 system-ui;box-sizing:border-box"><header style="padding:12px 0;border-bottom:1px solid #444;margin-bottom:14px"><strong>STAGEPULSE ADMIN · ÇEVRİMDIŞI</strong><p style="margin:4px 0">Yönetici: ' + String(cached.displayName || cached.username || 'Admin').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])) + '</p><p style="margin:4px 0">Yalnızca bu hesap için cihazda kaydedilmiş son ekranlar gösterilir. Sunucu işlemleri çevrimiçi yapılmalıdır.</p></header><nav id="spOfflineNav" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px"></nav><section id="spOfflineContent" aria-live="polite"><p>Ekranlar yükleniyor…</p></section></main>';

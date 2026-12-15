@@ -6,7 +6,6 @@ Supabase Dashboard → **SQL Editor**:
 
 1. `schema.sql` çalıştır
 2. `finance-settlements.sql` çalıştır (varsa)
-3. `staff-portal.sql` çalıştır  ← personel paneli + yetkiler
 
 ## 2. Admin hesabı
 
@@ -33,16 +32,11 @@ supabase functions deploy admin-password-reset
 supabase functions deploy license-core
 supabase functions deploy license-admin
 supabase functions deploy org-admin-control
-supabase functions deploy portal-login
 supabase functions deploy production-os
-supabase functions deploy register-android-device
 supabase functions deploy self-password-change
-supabase functions deploy send-fcm-notification
 supabase functions deploy ses-merkezi-desktop
-supabase functions deploy staff-manage
 ```
 
-`staff-login` ve `staff-session` eski uyumluluk uçlarıdır; HTTP 410 döndürürler ve dağıtım listesinde bulunmazlar. Personel girişi için `portal-login` kullanılır.
 
 ### Supabase Edge Function sırları
 
@@ -60,35 +54,13 @@ Bu özel sırlar yoksa ilgili özellikler çalışır kabul edilmez. Özellikle 
 
 Canlı üretim operasyon ekranı için `supabase/migrations/20261101075342_stagepulse_production_os_schema.sql` ve `supabase/migrations/20261101075503_production_os_created_at_columns.sql` migration'ları uygulanmış olmalıdır. Bu şema 19 operasyon tablosu, RLS politikaları ve güvenli `sp_production_readiness` görünümünü kurar. Yeni ortamlarda migration geçmişi doğrulanmadan eski 20260905 üretim migration'larını tek tek çalıştırmayın.
 
-## 3B. Android FCM cihaz kaydı
-
-`supabase/migrations/20261101074856_stagepulse_fcm_device_registry.sql` migration'ı `notification_devices` tablosunu, kullanıcıya özel RLS politikalarını, token/app-variant benzersizliğini ve authenticated-only `register_notification_device` RPC'sini kurar. Android kayıt Edge Function'ı `register-android-device` JWT doğrulamasıyla dağıtılmalıdır.
-
-`send-fcm-notification` manuel gönderim fonksiyonu `verify_jwt=false` kullanır; ancak kendi içinde yönetici yetkisini veya tek kullanımlık dispatch token'ını doğrular. Firebase sırları eklenmeden push teslimi çalışır kabul edilmemelidir. Otomatik pg_net/cron retry tetikleyicisi, eski migration içindeki emekli proje URL'si nedeniyle doğrudan kullanılmamalı; güncel proje URL'siyle ayrı doğrulanmalıdır.
-
 ## 3C. Auth parola güvenliği
 
 Canlı Security Advisor'da Leaked Password Protection kapalı görünüyor. Bunu proje sahibinin Supabase Dashboard üzerinden açması gerekir: Authentication → Providers → Email / Auth settings → Password security → Prevent use of leaked passwords. Özellik planınızda destekleniyorsa etkinleştirin. Ayrıntı: https://supabase.com/docs/guides/auth/password-security
 
-## 4. Personel yetkileri
-
-Admin panel → Personel → **+ Personel ekle**
-
-Oluştururken / düzenlerken işaretleyebilirsin:
-
-| Yetki | Ne görür |
-|-------|----------|
-| İşler | İş listesi + detay + malzeme adetleri |
-| Ekipman | Stok / rezerv / müsait |
-| Teklifler | Anlaşılan tutar (maliyet/kâr yok) |
-| İş durumu güncelle | Devama al / Bitir butonları |
-
-İşaretlenmeyen menü personel portalında **görünmez**.
-
 ## 5. Adresler
 
 - Admin: `https://stagepulse.com.tr/admin/`
-- Personel: `https://stagepulse.com.tr/portal/`
 
 ## Güvenlik
 
@@ -96,7 +68,6 @@ Oluştururken / düzenlerken işaretleyebilirsin:
 - Personel mali alanları (gider, kâr, maliyet) hiçbir şekilde görmez (`equipment_staff` /
   `offers_staff` view'ları bu alanları hiç seçmez).
 - `anon` / publishable key frontend'de olabilir.
-- **CORS**: `admin-login`, `staff-login`, `staff-manage`, `admin-password-reset`
   fonksiyonları yalnızca `https://stagepulse.com.tr`, `https://www.stagepulse.com.tr`
   ve (geliştirme amaçlı) `http://localhost:5173` / `http://127.0.0.1:5173`
   origin'lerinden gelen isteklere `Access-Control-Allow-Origin` döner. Farklı bir
@@ -107,7 +78,6 @@ Oluştururken / düzenlerken işaretleyebilirsin:
 - **Şifre politikası**: Admin ve personel şifreleri en az 10 karakter + en az bir
   harf + bir rakam içermelidir. Bu kural hem `supabase/functions/staff-manage` ve
   `admin-password-reset` fonksiyonlarında hem de admin panel formlarında uygulanır.
-- **Rate limit**: `admin-login` ve `staff-login` fonksiyonları aynı IP'den dakikada
   10'dan fazla deneme geldiğinde `429` döner (bellek-içi, best-effort). Ciddi bir
   brute-force koruması için Cloudflare Rate Limiting Rules veya benzeri bir
   edge/WAF kuralı eklemeniz önerilir.
@@ -130,7 +100,6 @@ Kurulum sırası:
 
 1. `schema.sql`
 2. `finance-settlements.sql`
-3. `staff-portal.sql`
 
 `finance-settlements.sql` içindeki `revenue_owner_type` ve `owner_pct` ile işin finans modeli belirlenir. `owner` = doğrudan admin hanesi ve %100; `shared` = ortak iş, gider önce toplam cirodan düşer ve kalan net `owner_pct` oranında paylaşılır (varsayılan %33); `partner` = admin hanesine yazılmaz ve gider uygulanmaz. FOH, Rider ve 3D hazırlama gibi doğrudan sana ait işlerde `owner` kullanılır; ortak kiralama gibi işlerde `shared` kullanılır.
 
@@ -227,6 +196,6 @@ Lisans anahtarları veritabanında düz metin değil SHA-256 özeti olarak tutul
 
 Bu testler ve EXE/APK istemci entegrasyonu tamamlanmadan bütün lisans sistemi üretimde hazır kabul edilmemelidir.
 
-## Mevcut admin ve personel girişleri
+## Tek yönetici hesabı
 
-Mevcut Stagepulse admin/personel giriş akışları değişmeden kalır. Bu lisans yöneticisi ayrı bir giriş alanıdır ve mevcut Supabase Auth hesaplarının şifresini değiştirmez.
+Stagepulse CRM yalnızca aktif yönetici/Owner hesabıyla kullanılır. Personel hesabı veya portal girişi oluşturulmaz. Ses Merkezi öğrenci ve lisans akışları bu CRM yetkilendirmesinden ayrıdır.

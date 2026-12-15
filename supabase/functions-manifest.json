@@ -28,7 +28,8 @@
     },
     {
       "name": "portal-login",
-      "verifyJwt": false
+      "verifyJwt": true,
+      "retired": true
     },
     {
       "name": "production-os",
@@ -36,7 +37,8 @@
     },
     {
       "name": "register-android-device",
-      "verifyJwt": true
+      "verifyJwt": true,
+      "retired": true
     },
     {
       "name": "self-password-change",
@@ -44,7 +46,8 @@
     },
     {
       "name": "send-fcm-notification",
-      "verifyJwt": false
+      "verifyJwt": true,
+      "retired": true
     },
     {
       "name": "ses-merkezi-desktop",
@@ -56,7 +59,8 @@
     },
     {
       "name": "staff-manage",
-      "verifyJwt": false
+      "verifyJwt": true,
+      "retired": true
     }
   ]
 }

@@ -4,8 +4,6 @@
 
 - Public web: root HTML/CSS/JS and `script.js`
 - Admin web: `admin/index.html` + `admin/admin.js` + `admin/admin.css`
-- Staff portal: `portal/`
-- Android: `android/`
 - Backend: `supabase/functions/`
 - Database: `supabase/schema.sql` + `supabase/migrations/`
 - Release automation: `.github/workflows/`
@@ -13,7 +11,7 @@
 
 ## Admin JavaScript boundary
 
-`admin/index.html` loads `admin/admin.js` as its active application entrypoint. The admin client uses the canonical `stagepulse-admin-auth-v2` storage key and session-scoped browser storage. A file that is not referenced by the active page is not a production runtime dependency.
+`admin/index.html` loads `admin/admin.js` as its only Stagepulse CRM application entrypoint. The admin client uses the canonical `stagepulse-admin-auth-v2` storage key and session-scoped browser storage. CRM access is restricted to the single active owner account; operational crew records do not have login access.
 
 Keep authentication, data access, and authorization checks in the canonical admin entrypoint and server-side Edge Functions. Do not reintroduce a parallel admin bundle or a browser-side service-role key.
 

@@ -1,1 +1,0 @@
-Deno.serve(()=>new Response(JSON.stringify({error:"Deprecated endpoint. Use portal-login."}),{status:410,headers:{"Content-Type":"application/json","Cache-Control":"no-store","Access-Control-Allow-Origin":"https://stagepulse.com.tr"}}));

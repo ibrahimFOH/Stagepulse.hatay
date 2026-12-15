@@ -7,8 +7,8 @@ import urllib.error
 import urllib.request
 
 BASE = 'https://stagepulse.com.tr'
-PATHS = ('/', '/teklif.html', '/admin/', '/portal/', '/latest.json', '/firebase-messaging-sw.js', '/portal/fcm-config.js', '/robots.txt', '/sitemap.xml')
-PROTECTED = ('/admin/', '/portal/')
+PATHS = ('/', '/teklif.html', '/admin/', '/robots.txt', '/sitemap.xml')
+PROTECTED = ('/admin/',)
 
 
 def check(path: str) -> None:
