@@ -61,7 +61,16 @@ else:
     if "Manual Supabase Migration Audit" not in ci:
         errors.append("Canonical CI must retain the migration audit gate")
 
-release = (WORKFLOWS / "apk-release.yml").read_text(encoding="utf-8")
+license_apk = WORKFLOWS / "license-app-build.yml"
+if not license_apk.is_file():
+    errors.append("Ses Merkezi license APK workflow is missing")
+else:
+    license = license_apk.read_text(encoding="utf-8")
+    if "gradle :license-app:assembleDebug --no-daemon" not in license:
+        errors.append("Ses Merkezi license workflow must build only the retained license-app APK")
+    if "android/license-app/build/outputs/apk/debug/license-app-debug.apk" not in license:
+        errors.append("Ses Merkezi license APK artifact path is missing")
+
 trigger_block = release.split("permissions:", 1)[0]
 if not re.search(r"(?m)^on:\s*\n\s+workflow_dispatch:\s*$", trigger_block):
     errors.append("Android release must remain manually triggered")
