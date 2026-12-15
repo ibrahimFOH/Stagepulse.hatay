@@ -75,7 +75,6 @@ const viewMeta = {
   equipment: ['Ekipman', 'Envanter'],
   calendar: ['Takvim / İşler', 'Kurulum ve etkinlik'],
   finance: ['Ödemeler', 'Tahsilat kayıtları'],
-  personnel: ['Personel', 'Portal hesapları'],
   analytics: ['Analitik', 'Dönüşüm'],
   activity: ['Aktivite', 'İşlem geçmişi'],
   notifications: ['Bildirimler', 'Sistem uyarıları'],
@@ -444,7 +443,7 @@ async function loadView(v) {
   const map = {
     dashboard, offers: offersView, customers: customersView, settlements: settlementsView,
     pricing: pricingView, equipment: equipmentView, calendar: calendarView,
-    finance: financeView, personnel: personnelView, analytics: analyticsView, activity: activityView,
+    finance: financeView, analytics: analyticsView, activity: activityView,
     notifications: notificationsView, settings: settingsView
   };
   if (!navigator.onLine && !(await adminBackendReachable())) {
