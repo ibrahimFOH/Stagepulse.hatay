@@ -134,7 +134,7 @@ jobs:
           set -euo pipefail
           test -s _site/index.html
           test -s _site/admin/index.html
-          test -s _site/lisans/index.html
+          test -s _site/ses-merkezi-lisans-satis.html
           test -s _site/teklif.html
 
 
