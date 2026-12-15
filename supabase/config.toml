@@ -22,7 +22,7 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.portal-login]
-verify_jwt = false
+verify_jwt = true
 
 [functions.production-os]
 verify_jwt = false
@@ -34,7 +34,7 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.send-fcm-notification]
-verify_jwt = false
+verify_jwt = true
 
 [functions.ses-merkezi-desktop]
 verify_jwt = false
@@ -43,7 +43,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.staff-manage]
-verify_jwt = false
+verify_jwt = true
 
 [functions.license-core]
 verify_jwt = true

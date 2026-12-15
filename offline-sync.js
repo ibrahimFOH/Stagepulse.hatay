@@ -4,10 +4,9 @@
 (() => {
   'use strict';
   const DB_NAME = 'stagepulse-offline-v1';
-  const DB_VERSION = 1;
+  const DB_VERSION = 2;
   const STORE_CACHE = 'cache';
   const STORE_QUEUE = 'queue';
-  const ALLOWED_STAFF_RPCS = new Set(['staff_update_job_status', 'staff_update_job_notes']);
   const ALLOWED_ADMIN_JOB_FIELDS = new Set(['title','location','status','setup_at','event_at','teardown_at','notes']);
   let dbPromise;
 
@@ -20,6 +19,16 @@
         const db = request.result;
         if (!db.objectStoreNames.contains(STORE_CACHE)) db.createObjectStore(STORE_CACHE, { keyPath: 'key' });
         if (!db.objectStoreNames.contains(STORE_QUEUE)) db.createObjectStore(STORE_QUEUE, { keyPath: 'id' });
+      if (request.oldVersion < 2) {
+        const queue = request.transaction.objectStore(STORE_QUEUE);
+        const cursor = queue.openCursor();
+        cursor.onsuccess = () => {
+          const item = cursor.result;
+          if (!item) return;
+          if (item.value?.scope === 'staff') item.delete();
+          item.continue();
+        };
+      }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('Çevrimdışı veri deposu açılamadı.'));
@@ -56,15 +65,6 @@
       req.onerror = () => reject(req.error || new Error('Senkronizasyon kuyruğu okunamadı.'));
     });
   }
-  async function queueStaffAction(rpc, args, actorId, localPatch) {
-    if (!ALLOWED_STAFF_RPCS.has(rpc)) throw new Error('Bu işlem çevrimdışı kuyruğa alınamaz.');
-    if (!actorId) throw new Error('Personel oturumu doğrulanamadı; işlem kuyruğa alınmadı.');
-    const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'sp-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-    const row = { id, scope: 'staff', rpc, args, actorId, createdAt: Date.now(), state: 'pending', attempts: 0, localPatch: localPatch || null };
-    await storeRequest(STORE_QUEUE, 'readwrite', store => store.put(row));
-    await renderBanner();
-    return row;
-  }
   async function queueAdminJobUpdate(rowId, payload, actorId, baseUpdatedAt) {
     if (!rowId || !actorId) throw new Error('Yönetici oturumu veya iş kimliği doğrulanamadı.');
     const safePayload = Object.fromEntries(Object.entries(payload || {}).filter(([key]) => ALLOWED_ADMIN_JOB_FIELDS.has(key)));
@@ -96,7 +96,7 @@
   }
   async function flush() {
     if (navigator.onLine === false) { await renderBanner(); return { synced: 0, pending: (await getQueue()).length, offline: true }; }
-    const client = window.__stagepulsePortalClient || window.__stagepulseAdminClient;
+    const client = window.__stagepulseAdminClient;
     if (!client?.auth?.getSession) { await renderBanner(); return { synced: 0, pending: (await getQueue()).length, offline: false }; }
     const { data, error: sessionError } = await client.auth.getSession();
     if (sessionError || !data?.session?.user?.id) { await renderBanner(); return { synced: 0, pending: (await getQueue()).length, offline: false, blocked: true }; }
@@ -105,16 +105,13 @@
     const queue = await getQueue();
     for (const item of queue) {
       if (item.actorId !== actorId || item.state === 'blocked') continue;
-      if (item.scope === 'staff' && !ALLOWED_STAFF_RPCS.has(item.rpc)) continue;
+      if (item.scope !== 'admin') continue;
       if (item.scope === 'admin' && !(item.kind === 'table_update' && item.table === 'jobs')) continue;
       item.attempts = (item.attempts || 0) + 1;
       item.lastAttemptAt = Date.now();
       try {
         let result;
-        if (item.scope === 'staff') {
-          result = await client.rpc(item.rpc, item.args);
-          if (result.error) throw result.error;
-        } else {
+        if (item.scope !== 'admin' || !(item.kind === 'table_update' && item.table === 'jobs')) continue;
           const current = await client.from('jobs').select('id,updated_at').eq('id', item.rowId).maybeSingle();
           if (current.error) throw current.error;
           if (!current.data) throw new Error('İş güncellenmedi: kayıt bulunamadı veya erişim yetkisi değişti.');
@@ -124,7 +121,6 @@
           result = await client.from('jobs').update(item.payload).eq('id', item.rowId).select('id');
           if (result.error) throw result.error;
           if (!Array.isArray(result.data) || result.data.length === 0) throw new Error('İş güncellenmedi: kayıt bulunamadı veya yetki değişti. Yönetici kontrolü gerekiyor.');
-        }
         await removeQueue(item.id);
         synced += 1;
       } catch (e) {
@@ -173,7 +169,7 @@
   }
 
   window.StagepulseOffline = {
-    putCache, getCache, queueStaffAction, queueAdminJobUpdate, flush, renderBanner, networkFailure,
+    putCache, getCache, queueAdminJobUpdate, flush, renderBanner, networkFailure,
     async queueCount() { return (await getQueue()).length; },
     async pendingForActor(actorId) { return (await getQueue()).filter(x => x.actorId === actorId); },
     safeJobSnapshot(rows) {
@@ -186,15 +182,12 @@
     flush().then(result => {
       if (window.__stagepulseOfflineMode && result.synced === 0 && window.loadView) {
         if (location.pathname.startsWith('/admin')) window.loadView('calendar');
-        else if (location.pathname.startsWith('/portal')) window.loadView((location.hash || '#home').slice(1));
       }
     }).catch(() => {}).finally(() => renderBanner().catch(() => {}));
   });
   window.addEventListener('offline', () => { renderBanner().catch(() => {}); });
   window.addEventListener('stagepulse:offline-synced', () => {
-    const target = window.__stagepulsePortalClient ? 'portal' : 'admin';
-    if (target === 'portal' && window.loadView && location.pathname.startsWith('/portal')) window.loadView((location.hash || '#home').slice(1));
-    if (target === 'admin' && window.loadView && location.pathname.startsWith('/admin')) window.loadView('calendar');
+    if (window.loadView && location.pathname.startsWith('/admin')) window.loadView('calendar');
   });
   const registerServiceWorker = () => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

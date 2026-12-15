@@ -34,6 +34,8 @@ Deno.serve(async(req)=>{
       return out(req,{membership:ctx.membership,owner:ctx.isOwner,is_admin:ctx.isAdminRole,capabilities});
     }
     const actor=await requireOwner(req);
+    const retiredAccountActions=new Set(["members","create_member","save_membership","set_portal_permissions","set_capability","reset_password","delete_member"]);
+    if(retiredAccountActions.has(action))return out(req,{error:"SINGLE_ADMIN_MODE"},410);
     if(action==="catalog"){
       const [r,p,d,g,c]=await Promise.all([
         db.from("org_roles").select("id,code,name,tier,is_admin_role,can_manage_children,active").eq("active",true).order("tier").order("name"),

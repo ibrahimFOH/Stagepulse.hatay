@@ -111,12 +111,9 @@ Medya için: images/gallery/, documents/, videos/ klasörlerini kendi dosyaları
 
 Yönetim sistemi:
 - `/admin/` — tek yetkili admin paneli
-- `/portal/` — personel portalı (mali alanlar görünmez, yetki bazlı menü)
 - `/teklif-view.html?token=...` — müşteriye özel teklif görüntüleme/onay
-- `supabase/schema.sql`, `supabase/staff-portal.sql`, `supabase/finance-settlements.sql` — CRM, fiyatlandırma, ekipman, finans, işler, bildirim ve aktivite şeması
+- `supabase/schema.sql`, `supabase/finance-settlements.sql` — CRM, fiyatlandırma, ekipman, finans, işler, bildirim ve aktivite şeması
 - `supabase/functions/admin-login` — username + password ile güvenli admin girişi
-- `supabase/functions/staff-login` — personel girişi
-- `supabase/functions/staff-manage` — admin tarafından personel oluşturma/güncelleme/silme
 - `supabase/functions/admin-password-reset` — yalnızca yetkili admin için hesap güncelleme
 
 > **Not (2026-08 güvenlik güncellemesi):** Edge Function kaynak kodları artık **sadece**
@@ -127,10 +124,8 @@ Yönetim sistemi:
 > - **CORS**: Edge Function'lar artık yalnızca `https://stagepulse.com.tr`,
 >   `https://www.stagepulse.com.tr` (ve geliştirme için `localhost:5173` /
 >   `127.0.0.1:5173`) origin'lerinden gelen isteklere izin verir.
-> - **Şifre politikası**: Personel ve admin şifreleri en az **10 karakter** olmalı ve
->   en az bir harf + bir rakam içermelidir (admin/staff panel formları ve backend
->   Edge Function'ları aynı kuralı uygular).
-> - **Rate limit**: Login Edge Function'larında basit bellek-içi rate limit (aynı IP'den
+> - **Şifre politikası**: Yönetici şifresi en az **10 karakter**, en az bir harf ve bir rakam içermelidir.
+> - **Rate limit**: Yönetici giriş Edge Function'ında basit bellek-içi rate limit (aynı IP'den
 >   dakikada 10 denemeden fazlasını engeller). Kalıcı/dağıtık bir çözüm için Cloudflare
 >   veya Supabase seviyesinde ek bir rate-limit/WAF kuralı önerilir.
 > - **RLS / view**: `public_quotes` view'ına anon/authenticated doğrudan SELECT
@@ -140,3 +135,11 @@ Yönetim sistemi:
 >   teklifleri de reddeder.
 
 Kurulum ayrıntıları: `supabase/SETUP.md`
+
+
+## Tek kullanıcı modeli
+
+- Stagepulse CRM yalnızca `/admin/` yönetici panelinden kullanılır.
+- Personel portalı ve Stagepulse Personel/Admin Android uygulamaları kaldırılmıştır.
+- `staff` kayıtları yalnızca teklif ve etkinliklerde görev alan saha ekibi kayıtlarıdır; sisteme giriş hesabı değildir.
+- Ayrı Ses Merkezi eğitim ve lisans altyapısı korunur.

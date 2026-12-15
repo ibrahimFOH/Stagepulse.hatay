@@ -11,16 +11,11 @@ REQUIRED = (
     "admin/production-os.js",
     "supabase/functions/admin-login/index.ts",
     "supabase/functions/admin-data/index.ts",
-    "supabase/functions/staff-login/index.ts",
-    "supabase/functions/portal-login/index.ts",
     "supabase/functions/org-admin-control/index.ts",
     "supabase/functions/production-os/index.ts",
     "script.js",
-    "android/app/src/main/java/tr/com/stagepulse/app/MainActivity.kt",
-    "android/app/src/main/java/tr/com/stagepulse/app/AppUpdater.kt",
     ".github/workflows/stagepulse-ci.yml",
     ".github/workflows/regional-seo.yml",
-    ".github/workflows/apk-release.yml",
 )
 
 REMOVED_AI_ARTIFACTS = (

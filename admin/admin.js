@@ -3,7 +3,6 @@ const SUPABASE_URL = 'https://itasctyjzyewcykozuex.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_tP3CMhVAjv6FNtrkYfVEOA_dbF9m8Jb';
 const EDGE_LOGIN = `${SUPABASE_URL}/functions/v1/admin-login`;
 const EDGE_ACCOUNT = `${SUPABASE_URL}/functions/v1/admin-password-reset`;
-const EDGE_ORG_ADMIN = `${SUPABASE_URL}/functions/v1/org-admin-control`;
 
 if (!window.supabase) {
   document.body.innerHTML = '<div style="padding:40px;font-family:system-ui;color:#fff;background:#090909;min-height:100vh">Supabase yüklenemedi. Sayfayı yenileyin.</div>';
@@ -38,20 +37,6 @@ function isStrongPassword(pw) {
   if (typeof pw !== 'string' || pw.length < 10) return false;
   return /[a-zA-ZğüşıöçĞÜŞİÖÇ]/.test(pw) && /[0-9]/.test(pw);
 }
-// Ortak fetch + hata yönetimi yardımcısı (tekrarlayan try/catch bloklarını azaltır)
-async function apiFetch(url, opts) {
-  let r;
-  try {
-    r = await fetch(url, opts);
-  } catch (netErr) {
-    throw new Error('Bağlantı hatası. İnternetinizi kontrol edin.');
-  }
-  let j = {};
-  try { j = await r.json(); } catch (_) {}
-  if (!r.ok) throw new Error(j.error || 'İşlem başarısız.');
-  return j;
-}
-
 const offerLineStyles=document.createElement('style');
 offerLineStyles.textContent=`
 .offer-line{display:grid;grid-template-columns:minmax(220px,2fr) minmax(160px,1.5fr) minmax(80px,.55fr) minmax(120px,.8fr) minmax(100px,.7fr) auto;gap:10px;align-items:end;padding:12px 0;border-bottom:1px solid var(--border,#333)}
@@ -90,7 +75,6 @@ const viewMeta = {
   equipment: ['Ekipman', 'Envanter'],
   calendar: ['Takvim / İşler', 'Kurulum ve etkinlik'],
   finance: ['Ödemeler', 'Tahsilat kayıtları'],
-  personnel: ['Personel', 'Portal hesapları'],
   analytics: ['Analitik', 'Dönüşüm'],
   activity: ['Aktivite', 'İşlem geçmişi'],
   notifications: ['Bildirimler', 'Sistem uyarıları'],
@@ -459,7 +443,7 @@ async function loadView(v) {
   const map = {
     dashboard, offers: offersView, customers: customersView, settlements: settlementsView,
     pricing: pricingView, equipment: equipmentView, calendar: calendarView,
-    finance: financeView, personnel: personnelView, analytics: analyticsView, activity: activityView,
+    finance: financeView, analytics: analyticsView, activity: activityView,
     notifications: notificationsView, settings: settingsView
   };
   if (!navigator.onLine && !(await adminBackendReachable())) {
@@ -1692,7 +1676,7 @@ async function jobModal(id) {
       </div>
       <label>Not<textarea id="jNotes" rows="2">${esc(s.notes||'')}</textarea></label>
       <div class="panel" style="margin-top:12px">
-        <h3 style="margin:0 0 8px;font-size:14px">Malzeme listesi (personel portalında adet görünür)</h3>
+        <h3 style="margin:0 0 8px;font-size:14px">Malzeme listesi (saha ekibi için adet görünümü)</h3>
         <div id="jMatsList"></div>
         <div class="grid2" style="margin-top:8px;align-items:end">
           <label>Ekipman<select id="jMatEq">${eqOpts || '<option value="">Ekipman yok</option>'}</select></label>
@@ -1900,264 +1884,6 @@ async function deletePayment(id) {
   toast('Silindi');
   $('#offerModal')?.remove();
   loadView('finance');
-}
-
-/* ── Personel (portal hesapları) ───────────────────── */
-const staffRoles = {
-  owner: 'Patron / Owner',
-  super_admin: 'Süper Admin',
-  upper_admin: 'Üst Admin',
-  ceo: 'CEO',
-  department_manager: 'Departman Yöneticisi',
-  regional_manager: 'Bölge Sorumlusu',
-  employee: 'Çalışan',
-  crew: 'Ekip',
-  tech: 'Teknik',
-  warehouse: 'Depo',
-  lead: 'Sorumlu'
-};
-const staffRoleDescriptions = {
-  owner: 'Şirket sahibi · tüm sistem ve organizasyon yetkileri',
-  super_admin: 'Üst sistem yönetimi · şirket geneli operasyon ve yönetim',
-  upper_admin: 'Üst yönetim · operasyon ve bağlı yöneticiler',
-  ceo: 'İcra ve şirket yönetimi · organizasyon genelinde sorumluluk',
-  department_manager: 'Departman ve bağlı personel yönetimi',
-  regional_manager: 'Bölge ve bağlı personel yönetimi',
-  employee: 'Kendisine verilen görev ve panel kapsamı',
-  crew: 'Saha ekibi',
-  tech: 'Teknik ekip',
-  warehouse: 'Depo ekibi',
-  lead: 'Operasyon sorumlusu'
-};
-// Personel oluşturma/düzenleme modalındaki "Portalda ne görsün?" listesi.
-// key: staff_profiles.permissions içindeki alan adı (edge function ve
-// staff-portal.sql'deki view'larla birebir aynı olmalı).
-// sensitive: true olanlar varsayılan KAPALI gelir, admin açıkça işaretlemeden
-// personelde görünmez (özellikle mali veriler).
-const staffPermFields = [
-  { key: 'jobs', label: 'İşler', sensitive: false },
-  { key: 'equipment', label: 'Ekipman', sensitive: false },
-  { key: 'offers', label: 'Teklifler', sensitive: false },
-  { key: 'view_assigned_jobs', label: 'Atanan işleri gör', sensitive: false },
-  { key: 'accept_job', label: 'İşi kabul et', sensitive: false },
-  { key: 'reject_job', label: 'İşi reddet', sensitive: false },
-  { key: 'update_job_status', label: 'İş durumu güncelle', sensitive: false },
-  { key: 'update_job_notes', label: 'İş notu güncelle', sensitive: false },
-  { key: 'manage_job_equipment', label: 'İş ekipmanını yönet', sensitive: false },
-  { key: 'view_job_contacts', label: 'İş iletişim bilgilerini gör', sensitive: false },
-  { key: 'view_job_documents', label: 'İş dokümanlarını gör', sensitive: false },
-  { key: 'equipment_checkout', label: 'Ekipman çıkışı bildir', sensitive: false },
-  { key: 'equipment_return', label: 'Ekipman dönüşü bildir', sensitive: false },
-  { key: 'report_issue', label: 'Sorun / arıza bildir', sensitive: false },
-  { key: 'view_team', label: 'Ekip arkadaşlarını gör', sensitive: false },
-  { key: 'customers', label: 'Müşteriler', sensitive: true },
-  { key: 'finance', label: 'Tahsilat / Ödemeler', sensitive: true },
-  { key: 'pricing', label: 'Fiyat listesi', sensitive: true },
-  { key: 'financials', label: 'Maliyet & kâr (mali detay)', sensitive: true }
-];
-const staffPermDefaults = Object.fromEntries(staffPermFields.map(f => [f.key, !f.sensitive]));
-let staffProfiles = [];
-
-async function personnelView() {
-  const { data, error } = await sb.from('staff_profiles').select('*').order('display_name');
-  if (error) {
-    $('#content').innerHTML = `<div class="notice"><b>Personel tablosu yok</b>
-      <p>${esc(error.message)}</p>
-      <p class="muted">Supabase’de <code>supabase/staff-portal.sql</code> dosyasını çalıştırın.</p></div>`;
-    return;
-  }
-  staffProfiles = data || [];
-  $('#content').innerHTML = `
-    <div class="page-head">
-      <div>
-        <h1>Personel</h1>
-        <p class="muted">Portal hesapları · <a href="../portal/" target="_blank" rel="noopener">portal aç ↗</a> · her personelin ne göreceğini sen belirlersin</p>
-      </div>
-      <button class="btn btn-primary" onclick="staffModal(null)">+ Personel ekle</button>
-    </div>
-    <div class="panel"><div class="table-wrap"><table class="data-table">
-      <thead><tr>
-        <th>Ad</th><th>Kullanıcı</th><th>Rol</th><th>Yetkiler</th><th>Durum</th><th></th>
-      </tr></thead>
-      <tbody>
-        ${staffProfiles.map((p) => {
-          const perms = { ...staffPermDefaults, ...(p.permissions || {}) };
-          const tags = staffPermFields.filter(f => perms[f.key]).map(f => f.label);
-          return `
-          <tr>
-            <td><strong>${esc(p.display_name)}</strong><div class="muted">${esc(p.phone || '')}</div></td>
-            <td>@${esc(p.username)}</td>
-            <td>${esc(staffRoles[p.role] || p.role)}</td>
-            <td style="font-size:12px">${tags.length ? tags.map(t => `<span class="status" style="margin:2px">${esc(t)}</span>`).join(' ') : '<span class="muted">Yok</span>'}</td>
-            <td>${p.active ? '<span class="status accepted">Aktif</span>' : '<span class="status cancelled">Pasif</span>'}</td>
-            <td><button class="btn" onclick="staffModal('${p.user_id}')">Düzenle</button></td>
-          </tr>`;
-        }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">Personel yok. + Personel ekle ile portal hesabı oluştur.</td></tr>'}
-      </tbody>
-    </table></div>
-    <p class="muted small" style="margin-top:12px">Personel eklerken “Portalda ne görsün?” ile operasyon yetkilerini verirsin. Mali alanlar (Müşteriler, Tahsilat, Fiyat listesi, Maliyet & kâr) varsayılan olarak kapalıdır — istediğin personel için tek tek açabilirsin.</p>
-    </div>`;
-}
-
-function staffModal(userId) {
-  const p = userId ? staffProfiles.find((x) => x.user_id === userId) : null;
-  const roleOpts = Object.entries(staffRoles).filter(([k]) => k !== 'owner').map(([k, v]) =>
-    `<option value="${k}" ${(p?.role || 'crew') === k ? 'selected' : ''}>${v}</option>`).join('');
-  const perms = { ...staffPermDefaults, ...(p?.permissions || {}) };
-  const permCheckboxHtml = (f) => `
-          <label class="permission-option${f.sensitive ? ' is-sensitive' : ''}" for="perm_${f.key}">
-            <span class="permission-copy"><b>${esc(f.label)}</b>${f.sensitive ? ' <small>(mali)</small>' : ''}</span>
-            <span class="permission-switch" aria-hidden="true">
-              <input type="checkbox" id="perm_${f.key}" ${perms[f.key] ? 'checked' : ''}>
-              <span class="permission-switch-track"><span class="permission-switch-thumb"></span></span>
-            </span>
-          </label>`;
-  const basicFields = staffPermFields.filter(f => !f.sensitive);
-  const sensitiveFields = staffPermFields.filter(f => f.sensitive);
-  $('#offerModal')?.remove();
-  document.body.insertAdjacentHTML('beforeend', `<div class="modal" id="offerModal">
-    <div class="modal-card">
-      <button class="close" type="button" onclick="$('#offerModal').remove()">×</button>
-      <h2>${p ? 'Personel düzenle' : 'Yeni personel hesabı'}</h2>
-      <div class="grid2">
-        <label>Görünen ad *<input id="stName" value="${esc(p?.display_name || '')}"></label>
-        <label>Kullanıcı adı *<input id="stUser" value="${esc(p?.username || '')}" ${p ? 'readonly' : ''} placeholder="ahmet"></label>
-        <label>Rol / sorumluluk<select id="stRole">${roleOpts}</select><small id="stRoleHelp" class="field-help">${esc(staffRoleDescriptions[p?.role || 'employee'])}</small></label>
-        <label>Telefon<input id="stPhone" value="${esc(p?.phone || '')}"></label>
-        <label>${p ? 'Yeni şifre (opsiyonel)' : 'Şifre *'}<input id="stPass" type="password" minlength="10" placeholder="En az 10 karakter, harf + rakam"></label>
-        ${p ? `<label>Durum<select id="stActive">
-          <option value="1" ${p.active ? 'selected' : ''}>Aktif</option>
-          <option value="0" ${!p.active ? 'selected' : ''}>Pasif</option>
-        </select></label>` : ''}
-      </div>
-      <div class="permission-panel">
-        <div class="permission-section-head"><div><strong>Portalda ne görsün?</strong><span>Personelin erişebileceği operasyon modülleri</span></div></div>
-        <div class="permission-grid">
-          ${basicFields.map(permCheckboxHtml).join('')}
-        </div>
-        <div class="permission-section-head sensitive-head"><div><strong>Mali / hassas veriler</strong><span>Varsayılan kapalı · yalnızca gerektiğinde aç</span></div></div>
-        <div class="permission-grid sensitive-grid">
-          ${sensitiveFields.map(permCheckboxHtml).join('')}
-        </div>
-        <p class="permission-note">İşaretlenmeyen menü personelde görünmez. “Maliyet &amp; kâr” açık olmadıkça personel hiçbir yerde maliyet/kâr rakamı göremez.</p>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-primary" onclick="saveStaff('${p?.user_id || ''}')">Kaydet</button>
-        ${p ? `<button class="btn btn-danger" onclick="deleteStaff('${p.user_id}')">Sil</button>` : ''}
-        <button class="btn" onclick="$('#offerModal').remove()">İptal</button>
-      </div>
-    </div></div>`);
-}
-
-async function staffApi(body) {
-  const { data: { session } } = await sb.auth.getSession();
-  if (!session?.access_token) throw new Error('Oturum yok');
-  let payload = body;
-  if (body.action === 'create') {
-    payload = {
-      action: 'create_member',
-      username: body.username,
-      display_name: body.display_name,
-      password: body.password,
-      role_code: body.role || 'employee',
-      position_code: body.role || 'employee',
-      phone: body.phone || null,
-      portal_permissions: body.permissions || {},
-      capabilities: []
-    };
-  } else if (body.action === 'update') {
-    payload = {
-      action: 'save_membership',
-      user_id: body.user_id,
-      display_name: body.display_name,
-      role_code: body.role || 'employee',
-      position_code: body.role || 'employee',
-      phone: body.phone || null,
-      portal_permissions: body.permissions || {},
-      active: body.active !== false
-    };
-  } else if (body.action === 'delete') {
-    payload = { action: 'delete_member', user_id: body.user_id };
-  } else if (body.action === 'reset_password') {
-    payload = { action: 'reset_password', user_id: body.user_id, password: body.password };
-  }
-  return apiFetch(EDGE_ORG_ADMIN, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_KEY,
-      Authorization: 'Bearer ' + session.access_token
-    },
-    body: JSON.stringify(payload)
-  });
-}
-
-function collectStaffPermissions() {
-  return Object.fromEntries(
-    staffPermFields.map(f => [f.key, !!$(`#perm_${f.key}`)?.checked])
-  );
-}
-
-async function saveStaff(userId) {
-  try {
-    const permissions = collectStaffPermissions();
-    if (!userId) {
-      const username = $('#stUser')?.value?.trim();
-      const display_name = $('#stName')?.value?.trim();
-      const password = $('#stPass')?.value || '';
-      if (!username || !display_name) {
-        return toast('Ad ve kullanıcı adı zorunlu', false);
-      }
-      if (!isStrongPassword(password)) {
-        return toast(PASSWORD_POLICY_MSG, false);
-      }
-      await staffApi({
-        action: 'create',
-        username,
-        display_name,
-        password,
-        role: $('#stRole')?.value || 'crew',
-        phone: $('#stPhone')?.value?.trim() || null,
-        permissions
-      });
-      toast('Personel oluşturuldu');
-    } else {
-      const payload = {
-        action: 'update',
-        user_id: userId,
-        display_name: $('#stName')?.value?.trim(),
-        role: $('#stRole')?.value,
-        phone: $('#stPhone')?.value?.trim() || null,
-        active: $('#stActive')?.value === '1',
-        permissions
-      };
-      const pw = $('#stPass')?.value || '';
-      if (pw) {
-        if (!isStrongPassword(pw)) {
-          return toast(PASSWORD_POLICY_MSG, false);
-        }
-        payload.password = pw;
-      }
-      await staffApi(payload);
-      toast('Güncellendi');
-    }
-    $('#offerModal')?.remove();
-    loadView('personnel');
-  } catch (e) {
-    toast(e.message || 'Hata', false);
-  }
-}
-
-async function deleteStaff(userId) {
-  if (!confirm('Personel hesabı silinsin mi? Giriş yapamaz.')) return;
-  try {
-    await staffApi({ action: 'delete', user_id: userId });
-    toast('Silindi');
-    $('#offerModal')?.remove();
-    loadView('personnel');
-  } catch (e) {
-    toast(e.message || 'Hata', false);
-  }
 }
 
 /* ── Analytics ─────────────────────────────────────── */
