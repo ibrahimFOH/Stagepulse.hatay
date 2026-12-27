@@ -15,7 +15,7 @@ Front of House (FOH) mühendisliği, ses/ışık kiralama, Stage Plot, SPL hesap
 - Tam responsive (mobil öncelikli) tasarım
 - Türkçe / İngilizce i18n (dil tercihi kaydedilir)
 - Otomatik medya yükleme sistemi (klasöre dosya at → kod değişmeden gallery / video / dokümanlar güncellenir)
-- KVKK uyumlu teklif formu + çerez onayı
+- KVKK aydınlatma metni, teklif formu ve çerez tercihleri
 - Supabase CRM teklif kaydı (publishable key + RLS) + WhatsApp mesaj taslağı
 - Schema.org (ProfessionalService + LocalBusiness)
 - PWA desteği (manifest + service worker)
