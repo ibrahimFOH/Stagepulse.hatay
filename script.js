@@ -2,7 +2,7 @@
    STAGEPULSE – script.js (Güvenlik güçlendirmeli)
    - Network-first uyumlu
    - Proper GA Consent Mode v2
-      - Teklif verileri Supabase CRM'e public INSERT ile kaydedilir
+   - Teklif verileri Supabase CRM'e public INSERT ile kaydedilir
    - WhatsApp yalnızca mesaj taslağıdır; kullanıcının ayrıca Gönder'e basması gerekir
    - Veritabanı tarafında IP tabanlı rate-limit uygulanır; Turnstile kullanılmaz
    - Daha sağlam cookie / form yönetimi
