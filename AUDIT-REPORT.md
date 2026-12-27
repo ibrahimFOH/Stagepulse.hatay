@@ -16,6 +16,7 @@ These CI results establish automated checks only. They do not prove authenticate
 
 - Replaced the misleading Formspree setup instructions with the actual Supabase CRM intake implementation.
 - Connected the public offer form to POST /rest/v1/teklifler using only the existing publishable API key in the apikey header.
+- Added a narrow Gitleaks allowlist for that exact public publishable key in `script.js`; default secret rules remain enabled, and service-role/secret keys or any other key values remain detectable.
 - Kept the database as the source of truth: the existing anonymous INSERT grant and quotes_public_insert RLS policy are used; the browser is not granted anonymous SELECT access.
 - Kept the existing database-side input validation and IP-based rate limit. The quote INSERT triggers also link/create a customer record, calculate internal estimate fields, and create an admin notification for eligible recipients.
 - Separated CRM persistence from WhatsApp delivery. A successful form submission records the quote and opens a WhatsApp draft; the user must still press Send in WhatsApp. When CRM persistence fails, form entries remain available for retry.
