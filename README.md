@@ -15,8 +15,8 @@ Front of House (FOH) mühendisliği, ses/ışık kiralama, Stage Plot, SPL hesap
 - Tam responsive (mobil öncelikli) tasarım
 - Türkçe / İngilizce i18n (dil tercihi kaydedilir)
 - Otomatik medya yükleme sistemi (klasöre dosya at → kod değişmeden gallery / video / dokümanlar güncellenir)
-- KVKK uyumlu teklif formu + çerez onayı
-- Formspree entegrasyonu (kayıt + e-posta) + WhatsApp yedek
+- KVKK aydınlatma metni, teklif formu ve çerez tercihleri
+- Supabase CRM teklif kaydı (publishable key + RLS) + WhatsApp mesaj taslağı
 - Schema.org (ProfessionalService + LocalBusiness)
 - PWA desteği (manifest + service worker)
 - Üst düzey güvenlik header’ları (Cloudflare üzerinden)
@@ -36,14 +36,17 @@ Site bir sonraki yüklemede yeni dosyaları gösterir.
 
 ---
 
-## Formspree Kurulumu
+## Teklif Formu ve CRM Kayıt Akışı
 
-1. https://formspree.io adresinden ücretsiz hesap aç
-2. Yeni form oluştur → endpoint’i kopyala (`https://formspree.io/f/xxxxxx`)
-3. `script.js` içinde `FORMSPREE_ENDPOINT` sabitini kendi endpoint’inle değiştir
-4. Formspree ayarlarından e-posta bildirimini aç
+Teklif formu, gönderim sırasında aşağıdaki alanları Supabase `public.teklifler` tablosuna kaydeder: ad, telefon/e-posta, etkinlik türü, hizmet, lokasyon, kişi sayısı, etkinlik tarihi ve mesaj.
 
-Form hem Formspree’ye kaydeder hem de WhatsApp’a yönlendirir.
+- Tarayıcı yalnızca mevcut Supabase **publishable key** kullanır; `service_role` veya secret key istemciye konulmaz.
+- `quotes_public_insert` RLS politikası yalnızca anonim INSERT'e izin verir; anonim SELECT yetkisi verilmez.
+- Veritabanındaki INSERT tetikleyicileri girişleri doğrular, IP tabanlı istek sınırını uygular, müşteri kaydını eşleştirir/oluşturur, tahmini iç tutarı hesaplar ve yetkili yönetim paneline bildirim kaydı üretir.
+- Başarılı kayıttan sonra WhatsApp mesaj taslağı açılır. Kullanıcı WhatsApp ekranında ayrıca **Gönder** düğmesine basmadıkça WhatsApp mesajı iletilmiş sayılmaz.
+- CRM kaydı başarısız olursa form alanları silinmez; kullanıcı tekrar deneyebilir veya WhatsApp bağlantısıyla manuel devam edebilir.
+
+Supabase proje şeması ve public insert politikası `supabase/schema.sql` içinde tanımlıdır. Publishable key değişirse `script.js` ve `admin/admin.js` içindeki public key eşleşmesini kontrol edin. Service-role/secret key hiçbir zaman bu dosyalara eklenmemelidir.
 
 ---
 

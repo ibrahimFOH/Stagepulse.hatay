@@ -283,14 +283,14 @@
 
     <!-- KVKK aydınlatması: rıza şartı gibi sunulmaz -->
     <div class="kvkk-consent" role="note" aria-label="Kişisel veriler hakkında bilgilendirme">
-      <p class="kvkk-notice">Bu form bir sipariş, rezervasyon veya sözleşme oluşturmaz. Bilgilerinizi Stagepulse sunucusuna otomatik göndermez veya kaydetmez. Gönder düğmesi, doldurduğunuz bilgileri WhatsApp mesaj taslağına aktarır. Mesajı kontrol edip WhatsApp içinde ayrıca Gönder düğmesine basmadıkça talebiniz Stagepulse’a ulaşmaz. WhatsApp/Meta’nın veri işleme koşulları geçerlidir. Ayrıntılar: <a href="/Kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> ve <a href="/gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a>.</p>
+      <p class="kvkk-notice">Bu form bir sipariş, rezervasyon veya sözleşme oluşturmaz. Gönder düğmesine bastığınızda formdaki teklif bilgileri Stagepulse CRM’e kaydedilir ve WhatsApp mesaj taslağı açılır. WhatsApp mesajı, ekranında ayrıca Gönder düğmesine basmadıkça karşı tarafa iletilmez. Kişisel veriler teklif ve iletişim süreci için işlenir. WhatsApp/Meta ve Supabase’in kendi hizmet koşulları da geçerlidir. Ayrıntılar: <a href="/Kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> ve <a href="/gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası</a>.</p>
     </div>
 
-    <button type="submit" class="btn btn-whatsapp btn-submit">
-      <i class="fa-brands fa-whatsapp"></i> <span data-i18n="t_submit">WhatsApp Mesajı Hazırla</span>
+    <button type="submit" class="btn btn-primary btn-submit">
+      <i class="fa-solid fa-file-signature"></i> <span data-i18n="t_submit">Teklif Talebini Gönder</span>
     </button>
 
-    <div id="formSuccess" class="form-success" data-i18n="form_success">WhatsApp mesaj taslağı hazır. Bilgileri kontrol edip Gönder düğmesine basın.</div>
+    <div id="formSuccess" class="form-success" data-i18n="form_success">Teklif gönderimi tamamlandığında kayıt ve WhatsApp taslağı durumu burada gösterilir.</div>
   </form>
 </main>
 
@@ -327,8 +327,8 @@
 </footer>
 
 <script src="i18n.js"></script>
-<script src="script.js?v=3"></script>
-<script src="conversion.js?v=3" defer></script>
+<script src="script.js?v=4"></script>
+<script src="conversion.js?v=4" defer></script>
 
 <!-- Tarih Alanı Tıklama/Dokunma Tetikleyicisi -->
 <script>

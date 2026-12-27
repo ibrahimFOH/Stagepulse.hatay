@@ -107,8 +107,51 @@ requireMatch(/name=["']phone["']/.test(teklif), 'teklif.html must expose the pho
 requireMatch(publicScript.includes('/script-controller.js'), 'script.js must load the local public controller.');
 requireMatch(!publicScript.includes('cdn.jsdelivr.net/gh/ibrahimFOH'), 'Public controller must not fall back to a remote repository.');
 requireMatch(!controller.includes('/core.js'), 'script-controller.js must not load the retired duplicate core controller.');
-requireMatch(!publicScript.includes("supabase.from('teklifler').insert") && !publicScript.includes('FORMSPREE_ENDPOINT') && !publicScript.includes('loadSupabase') && publicScript.includes('https://wa.me/905320683012'), 'Public quote form must prepare a user-controlled WhatsApp message without automatic server submission.');
-requireMatch(!publicScript.includes('itasctyjzyewcykozuex.supabase.co') && !publicScript.includes('SUPABASE_ANON_KEY') && !teklif.includes('cf-turnstile'), 'Public quote form must not initialize Supabase or Cloudflare Turnstile.');
+const quoteEndpoint = 'https://itasctyjzyewcykozuex.supabase.co/rest/v1/teklifler';
+const quotePayloadFields = [
+  'const payload = {',
+  'name,',
+  'phone: phone || null,',
+  'email: email || null,',
+  'type,',
+  'event_type: eventType,',
+  'location,',
+  'people: Number(people),',
+  'event_date: date,',
+  'message'
+];
+requireMatch(
+  publicScript.includes('async function saveQuoteToCrm()')
+    && publicScript.includes(quoteEndpoint)
+    && publicScript.includes("method: 'POST'")
+    && publicScript.includes("apikey: publishableKey")
+    && publicScript.includes("'Content-Type': 'application/json'")
+    && publicScript.includes("Prefer: 'return=minimal'")
+    && publicScript.includes("const publishableKey = 'sb_publishable_")
+    && quotePayloadFields.every(fragment => publicScript.includes(fragment)),
+  'Public quote form must POST the expected quote fields using only the Supabase publishable key.'
+);
+requireMatch(
+  !publicScript.toLowerCase().includes('authorization:')
+    && !/SUPABASE_SERVICE_ROLE_KEY|service_role|sb_secret_/i.test(publicScript)
+    && !publicScript.includes('supabase-js@')
+    && !teklif.includes('cf-turnstile'),
+  'Public quote form must not use service-role/secret credentials, bearer authorization, a Supabase client bundle, or Turnstile.'
+);
+requireMatch(
+  publicScript.includes('form.dataset.submitting')
+    && publicScript.includes('https://wa.me/905320683012')
+    && publicScript.includes('WhatsApp mesajı taslaktır')
+    && publicScript.includes('CRM kaydı başarısız'),
+  'Quote form must separate the CRM insert from WhatsApp draft delivery and preserve a failure fallback.'
+);
+const quoteSchemaForPublicInsert = read('supabase/schema.sql');
+requireMatch(
+  quoteSchemaForPublicInsert.includes('create policy quotes_public_insert on public.teklifler for insert to anon,authenticated with check(true)')
+    && quoteSchemaForPublicInsert.includes('grant insert on public.teklifler to anon, authenticated')
+    && quoteSchemaForPublicInsert.includes('revoke all on public.public_quotes from anon, authenticated, public'),
+  'Public quote intake must be restricted to anonymous INSERT; direct public quote reads must remain revoked.'
+);
 requireMatch(/submit\.type\s*=\s*['"]submit['"]/.test(conversionScript), 'Offer enhancement must preserve native form submission.');
 
 requireMatch(/analytics_storage:\s*['"]denied['"]/.test(consentScript), 'Consent defaults must deny analytics storage.');
@@ -159,7 +202,13 @@ for (const [path, html] of [['admin/index.html', adminHtml]]) {
   requireMatch(hasStaticSri || hasDynamicPinnedFallback, `${path} must pin the Supabase JS version and use an approved loading strategy.`);
   requireMatch(!/<input[^>]+(?:id=["']login(?:Username|Password|User|Pass)["'])[^>]+name=/i.test(html), `${path} login credentials must not be successful controls during an unhandled native submit.`);
 }
-requireMatch(!publicScript.includes('supabase-js@') && !publicScript.includes('SUPABASE_ANON_KEY'), 'Public quote form must not load a Supabase client or expose a public project key.');
+requireMatch(
+  !publicScript.includes('supabase-js@')
+    && publicScript.includes('sb_publishable_')
+    && !/SUPABASE_SERVICE_ROLE_KEY|service_role|sb_secret_/i.test(publicScript)
+    && !/Authorization\\s*:/i.test(publicScript),
+  'Public quote form may use a publishable key for RLS-protected INSERT only; secret credentials and bearer tokens are forbidden.'
+);
 requireMatch(quoteView.includes('supabase-js@2.112.4') && quoteView.includes(`integrity="${supabaseSri}"`), 'Public quote view must pin the verified Supabase asset and enforce SRI.');
 requireMatch(!publicScript.includes("supabase-js@2\'"), "Public quote form must not include a floating Supabase client CDN URL.");
 requireMatch(!quoteView.includes('supabase-js@2"'), 'Public quote view must not use a floating major-version CDN URL.');

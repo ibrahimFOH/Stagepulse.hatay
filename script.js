@@ -2,9 +2,9 @@
    STAGEPULSE – script.js (Güvenlik güçlendirmeli)
    - Network-first uyumlu
    - Proper GA Consent Mode v2
-   - Teklif verileri yalnızca kullanıcı WhatsApp'ta gönderirse iletilir
-   - Sunucuya otomatik form kaydı / Formspree / Turnstile yok
-   - Client-side rate-limit
+   - Teklif verileri Supabase CRM'e public INSERT ile kaydedilir
+   - WhatsApp yalnızca mesaj taslağıdır; kullanıcının ayrıca Gönder'e basması gerekir
+   - Veritabanı tarafında IP tabanlı rate-limit uygulanır; Turnstile kullanılmaz
    - Daha sağlam cookie / form yönetimi
    - Her türlü dosya adı (Türkçe, boşluk, özel karakter) destekli
    ============================================ */
@@ -437,7 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
           err.id = 'formError';
           err.setAttribute('role', 'alert');
           err.style.cssText = 'background:#ff3333;color:#fff;padding:12px 16px;border-radius:8px;margin:12px 0;font-size:14px;text-align:center;';
-          form.insertBefore(err, form.querySelector('button[type="submit"]'));
+          const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton && submitButton.parentNode) submitButton.parentNode.insertBefore(err, submitButton);
+        else form.appendChild(err);
         }
         err.textContent = errMsg;
         return;
@@ -566,90 +568,140 @@ document.addEventListener('DOMContentLoaded', () => {
         showFormError(t('form_err_message', 'Lütfen mesaj / etkinlik detaylarını yazın.'), messageEl);
         return;
       }
-      // Validasyon geçti — gönderim kilidini burada al
+      // CRM kaydı ve WhatsApp taslağı ayrı işlemlerdir.
+      // Önce kullanıcı tıklaması sırasında boş sekme açılır; kayıt başarısızsa
+      // formdaki veriler korunur ve WhatsApp'a manuel devam bağlantısı sunulur.
       form.dataset.submitting = '1';
-      lastSubmitTs = Date.now();
-
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.style.opacity = '0.7';
       }
 
-      // WhatsApp yalnızca kullanıcının açık form gönderme eylemiyle açılır.
-      const waWindow = (() => {
-        try {
-          const opened = window.open('about:blank', '_blank');
-          if (opened) opened.opener = null;
-          return opened;
-        } catch (_) {
-          return null;
-        }
-      })();
-
-      // WhatsApp
       const waText =
         'Yeni Teklif Talebi%0A%0A' +
         'Ad: ' + encodeURIComponent(name) +
         '%0ATelefon: ' + encodeURIComponent(phone || '-') +
         '%0AE-posta: ' + encodeURIComponent(email || '-') +
+        '%0AEtkinlik: ' + encodeURIComponent(eventType) +
         '%0AHizmet: ' + encodeURIComponent(type) +
         '%0ALokasyon: ' + encodeURIComponent(location || '-') +
         '%0AKişi: ' + encodeURIComponent(people || '-') +
         '%0ATarih: ' + encodeURIComponent(date || '-') +
         '%0AMesaj: ' + encodeURIComponent(message);
-
       const waUrl = 'https://wa.me/905320683012?text=' + waText;
 
-      // WhatsApp aç
-      let waOpened = false;
-      if (waWindow && !waWindow.closed) {
-        try {
-          waWindow.location.href = waUrl;
-          waOpened = true;
-        } catch (_) {}
-      }
-      if (!waOpened) {
-        try {
-          const a = document.createElement('a');
-          a.href = waUrl;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          waOpened = true;
-        } catch (_) {}
+      let waWindow = null;
+      try {
+        waWindow = window.open('about:blank', '_blank');
+        if (waWindow) waWindow.opener = null;
+      } catch (_) {
+        waWindow = null;
       }
 
-      // Mesaj taslağı hazırlanır; kullanıcı WhatsApp'ta ayrıca Gönder'e basmalıdır.
-      let msg = document.getElementById('formSuccess');
-      if (!msg) {
-        msg = document.createElement('div');
-        msg.id = 'formSuccess';
+      function showFormFeedback(saved, detail) {
+        let msg = document.getElementById('formSuccess');
+        if (!msg) {
+          msg = document.createElement('div');
+          msg.id = 'formSuccess';
+          form.appendChild(msg);
+        }
         msg.className = 'form-success';
-        form.appendChild(msg);
+        msg.classList.toggle('is-error', !saved);
+        msg.replaceChildren();
+
+        const title = document.createElement('strong');
+        title.textContent = saved
+          ? t('form_success_title', "Teklif talebiniz CRM'e kaydedildi.")
+          : t('form_failed_title', 'CRM kaydı tamamlanamadı.');
+        const body = document.createElement('span');
+        body.textContent = detail;
+        msg.append(title, body);
+
+        const link = document.createElement('a');
+        link.className = 'form-success-wa';
+        link.href = waUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = t('form_success_wa_btn', "WhatsApp'tan devam et");
+        msg.appendChild(link);
+        msg.classList.add('show');
+
+        try { msg.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
       }
 
-      msg.innerHTML = `
-        <strong>${t('form_success_title', 'WhatsApp mesajınız hazırlandı.')}</strong>
-        <span>${t('form_success_saved', 'Mesaj henüz gönderilmedi. WhatsApp ekranında bilgileri kontrol edip Gönder düğmesine basın.')}</span>
-        <a class="form-success-wa" href="${waUrl}" target="_blank" rel="noopener">
-          <i class="fa-brands fa-whatsapp"></i> ${t('form_success_wa_btn', "WhatsApp'tan devam et")}
-        </a>
-      `;
-      msg.classList.add('show');
+      async function saveQuoteToCrm() {
+        const endpoint = 'https://itasctyjzyewcykozuex.supabase.co/rest/v1/teklifler';
+        const publishableKey = 'sb_publishable_tP3CMhVAjv6FNtrkYfVEOA_dbF9m8Jb';
+        const payload = {
+          name,
+          phone: phone || null,
+          email: email || null,
+          type,
+          event_type: eventType,
+          location,
+          people: Number(people),
+          event_date: date,
+          message
+        };
 
-      form.reset();
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            apikey: publishableKey,
+            'Content-Type': 'application/json',
+            Prefer: 'return=minimal'
+          },
+          body: JSON.stringify(payload)
+        });
 
-      setTimeout(() => {
+        if (!response.ok) {
+          const responseText = await response.text().catch(() => '');
+          console.error('[Stagepulse quote] CRM insert failed:', response.status, responseText.slice(0, 500));
+          throw new Error('CRM_INSERT_FAILED');
+        }
+      }
+
+      try {
+        await saveQuoteToCrm();
+        lastSubmitTs = Date.now();
+
+        let openedWhatsApp = false;
+        if (waWindow && !waWindow.closed) {
+          try {
+            waWindow.location.href = waUrl;
+            openedWhatsApp = true;
+          } catch (_) {}
+        }
+
+        showFormFeedback(
+          true,
+          t('form_success_saved', "Talebiniz Stagepulse CRM'e kaydedildi. WhatsApp mesajı taslaktır; göndermek için WhatsApp ekranında ayrıca Gönder'e basın.")
+        );
+        if (!openedWhatsApp && waWindow) {
+          try { waWindow.close(); } catch (_) {}
+        }
+        form.reset();
+        ['eventType', 'type', 'location', 'people'].forEach((id) => {
+          const field = document.getElementById(id);
+          if (field) field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      } catch (error) {
+        if (waWindow) {
+          try { waWindow.close(); } catch (_) {}
+        }
+        console.warn('[Stagepulse quote] CRM kaydı başarısız; form verileri korundu.', error);
+        showFormFeedback(
+          false,
+          t('form_err_submit', 'CRM kaydı yapılamadı. Bilgileriniz formda korunuyor; tekrar deneyin veya WhatsApp bağlantısını kullanın.')
+        );
+      } finally {
+        form.dataset.submitting = '0';
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.style.opacity = '1';
         }
-        form.dataset.submitting = '0';
-      }, 2500);
+      }
     });
   }
 
