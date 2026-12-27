@@ -368,6 +368,19 @@
   font-size:11px;
 }
 
+#formSuccess.form-success.is-error{
+  background:#1d1212;
+  border-color:#744040;
+}
+
+#formSuccess.form-success.is-error strong{
+  color:#ffb4a9;
+}
+
+#formSuccess.form-success.is-error span{
+  color:#d6aaa5;
+}
+
 .form-success-wa{
   display:inline-flex;
   align-items:center;
