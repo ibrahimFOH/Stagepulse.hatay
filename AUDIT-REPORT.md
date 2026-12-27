@@ -40,7 +40,7 @@ These database checks confirm the existing public INSERT contract. They do not r
 - Supabase Setup documentation reports that Leaked Password Protection is disabled in the live project. This is a Dashboard-level Authentication setting; it has not been changed by this repository patch.
 - The current Content Security Policy still includes unsafe-inline for scripts and styles. Removing it without first migrating all inline page scripts/styles would break existing pages; nonce/hash-based CSP is a separate hardening task.
 - Test a real quote submission against the production Supabase project, confirm it appears in /admin/, confirm the expected admin notification is created, and verify WhatsApp remains a draft until the user sends it.
-- Verify the production RLS/grants/triggers match supabase/schema.sql and confirm rate-limit behavior with real requests.
+- Run a real browser POST through the new form, verify the created quote in `/admin/`, and confirm the admin notification path. The live RLS policies, INSERT/SELECT grants, and five quote triggers were checked read-only; request-level rate-limit behavior still needs acceptance testing.
 - Review the current data retention periods, Supabase DPA/sub-processors, and KVKK cross-border transfer mechanism with the responsible service owner.
 - Repeat authenticated admin, customer quote, data-subject request, and browser/device acceptance tests after the patch is deployed.
 
