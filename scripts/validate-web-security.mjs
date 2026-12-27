@@ -132,7 +132,7 @@ requireMatch(
   'Public quote form must POST the expected quote fields using only the Supabase publishable key.'
 );
 requireMatch(
-  !/Authorization\\s*:/i.test(publicScript)
+  !publicScript.toLowerCase().includes('authorization:')
     && !/SUPABASE_SERVICE_ROLE_KEY|service_role|sb_secret_/i.test(publicScript)
     && !publicScript.includes('supabase-js@')
     && !teklif.includes('cf-turnstile'),
