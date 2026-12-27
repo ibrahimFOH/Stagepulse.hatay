@@ -108,7 +108,18 @@ requireMatch(publicScript.includes('/script-controller.js'), 'script.js must loa
 requireMatch(!publicScript.includes('cdn.jsdelivr.net/gh/ibrahimFOH'), 'Public controller must not fall back to a remote repository.');
 requireMatch(!controller.includes('/core.js'), 'script-controller.js must not load the retired duplicate core controller.');
 const quoteEndpoint = 'https://itasctyjzyewcykozuex.supabase.co/rest/v1/teklifler';
-const quotePayloadFields = ['name', 'phone', 'email', 'type', 'event_type', 'location', 'people', 'event_date', 'message'];
+const quotePayloadFields = [
+  'const payload = {',
+  'name,',
+  'phone: phone || null,',
+  'email: email || null,',
+  'type,',
+  'event_type: eventType,',
+  'location,',
+  'people: Number(people),',
+  'event_date: date,',
+  'message'
+];
 requireMatch(
   publicScript.includes('async function saveQuoteToCrm()')
     && publicScript.includes(quoteEndpoint)
@@ -117,7 +128,7 @@ requireMatch(
     && publicScript.includes("'Content-Type': 'application/json'")
     && publicScript.includes("Prefer: 'return=minimal'")
     && publicScript.includes("const publishableKey = 'sb_publishable_")
-    && quotePayloadFields.every(field => new RegExp('\\\\b' + field + '\\\\b').test(publicScript)),
+    && quotePayloadFields.every(fragment => publicScript.includes(fragment)),
   'Public quote form must POST the expected quote fields using only the Supabase publishable key.'
 );
 requireMatch(
