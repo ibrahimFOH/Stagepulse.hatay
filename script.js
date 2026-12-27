@@ -437,7 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
           err.id = 'formError';
           err.setAttribute('role', 'alert');
           err.style.cssText = 'background:#ff3333;color:#fff;padding:12px 16px;border-radius:8px;margin:12px 0;font-size:14px;text-align:center;';
-          form.insertBefore(err, form.querySelector('button[type="submit"]'));
+          const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton && submitButton.parentNode) submitButton.parentNode.insertBefore(err, submitButton);
+        else form.appendChild(err);
         }
         err.textContent = errMsg;
         return;
@@ -680,6 +682,10 @@ document.addEventListener('DOMContentLoaded', () => {
           try { waWindow.close(); } catch (_) {}
         }
         form.reset();
+        ['eventType', 'type', 'location', 'people'].forEach((id) => {
+          const field = document.getElementById(id);
+          if (field) field.dispatchEvent(new Event('input', { bubbles: true }));
+        });
       } catch (error) {
         if (waWindow) {
           try { waWindow.close(); } catch (_) {}
