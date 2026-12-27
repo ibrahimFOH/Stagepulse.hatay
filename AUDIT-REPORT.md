@@ -22,6 +22,18 @@ These CI results establish automated checks only. They do not prove authenticate
 - Updated the offer page, Turkish/English labels, success/failure feedback, KVKK notice, privacy text, and this report so they describe the implemented data flow.
 - Kept the existing no-SELECT public quote boundary. The public quote view remains inaccessible directly to anonymous users.
 
+## Live Supabase read-only verification (2026-12-27)
+
+The connected `Stagepulse-core` project was checked read-only:
+- Project status: `ACTIVE_HEALTHY`, region `eu-west-3`.
+- `public.teklifler` has RLS policies `quotes_admin` (authenticated admin only, via `private._api_is_admin()`) and `quotes_public_insert` (anon/authenticated INSERT only).
+- Live grants show anon has INSERT only on `public.teklifler`; no anon SELECT grant was found.
+- No anon/authenticated table grants were found for `public.public_quotes`.
+- Five enabled non-internal quote triggers exist: input validation, IP rate limit, notification, quote defaults, and insert enrichment/customer handling.
+- Security Advisor confirms **Leaked Password Protection Disabled**. This remains a Dashboard-level correction and is not changed by the website code patch.
+
+These database checks confirm the existing public INSERT contract. They do not replace a real HTTP form submission, admin notification acceptance test, or legal review of retention/cross-border-transfer requirements.
+
 ## Remaining manual and production checks
 
 - Supabase Setup documentation reports that Leaked Password Protection is disabled in the live project. This is a Dashboard-level Authentication setting; it has not been changed by this repository patch.
