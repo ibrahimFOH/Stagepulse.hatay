@@ -1,0 +1,15 @@
+title = "Stagepulse Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "The one browser-visible Supabase publishable key is public by design; allowlist only this exact value in the public quote script."
+condition = "AND"
+regexTarget = "line"
+regexes = [
+  '''sb_publishable_tP3CMhVAjv6FNtrkYfVEOA_dbF9m8Jb'''
+]
+paths = [
+  '''^script\.js$'''
+]
